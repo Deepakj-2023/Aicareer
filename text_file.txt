@@ -1,0 +1,129 @@
+import React, { useEffect, useState } from 'react';
+import { TrendingUp } from 'lucide-react';
+import ProgressChart from '../components/ProgressChart';
+import CircularProgress from '../components/CircularProgress';
+import JobRecommendations from '../components/JobRecommendations';
+import Navigation from '../components/Navigation';
+
+interface CareerProgress {
+  domain: string;
+  level: string;
+  percent: number;
+}
+
+const Dashboard = () => {
+  const [chartData, setChartData] = useState<{ name: string; score: number }[]>([]);
+  const [careerProgress, setCareerProgress] = useState<CareerProgress[]>([]);
+
+  useEffect(() => {
+    const fetchScores = async () => {
+      try {
+        const res = await fetch("http://localhost:8000/graph-data");
+        const data = await res.json();
+
+        const aptitudeAvg =
+          data.aptitude.length > 0
+            ? Math.round(data.aptitude.reduce((a: number, b: number) => a + b, 0) / data.aptitude.length)
+            : 0;
+
+        const interviewAvg =
+          data.interview.length > 0
+            ? Math.round(data.interview.reduce((a: number, b: number) => a + b, 0) / data.interview.length)
+            : 0;
+
+        setChartData([
+          { name: 'Aptitude', score: aptitudeAvg },
+          { name: 'Interview', score: interviewAvg },
+        ]);
+      } catch (err) {
+        console.error("Failed to load chart data:", err);
+      }
+    };
+
+    const fetchCareerProgress = async () => {
+      try {
+        const res = await fetch("http://localhost:8000/career-progress");
+        const data = await res.json();
+        setCareerProgress(data.progress);
+      } catch (err) {
+        console.error("Failed to load career progress:", err);
+      }
+    };
+
+    fetchScores();
+    fetchCareerProgress();
+  }, []);
+
+  return (
+    <div className="min-h-screen p-6 bg-gradient-to-b from-purple-800 to-blue-800">
+      <Navigation />
+      <div className="max-w-7xl mx-auto">
+        <h1 className="text-3xl font-bold text-white mb-8">Career Dashboard</h1>
+
+        {/* Main Dashboard Area - 75% */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-6" style={{ minHeight: '75vh' }}>
+          <div className="lg:col-span-3 space-y-6">
+            {/* Progress Charts */}
+            <div className="bg-white/10 backdrop-blur-lg rounded-xl p-6 border border-white/20">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-semibold text-white">Progress Overview</h2>
+                <TrendingUp className="h-6 w-6 text-blue-400" />
+              </div>
+              <ProgressChart data={chartData} />
+            </div>
+
+            {/* Career Tracking Boxes (Dynamic) */}
+            <div className="bg-white/10 backdrop-blur-lg rounded-xl p-6 border border-white/20">
+              <h3 className="text-white font-semibold mb-4">Career Progress</h3>
+              <div className="space-y-4">
+                {careerProgress.map((item) => (
+                  <div key={item.domain} className="flex justify-between items-center">
+                    <div className="flex flex-col">
+                      <span className="text-gray-300 text-sm">{item.domain}</span>
+                      <span className="text-gray-500 text-xs">{item.level}</span>
+                    </div>
+                    <div className="w-1/2 bg-gray-700 rounded-full h-2.5">
+                      <div
+                        className="bg-blue-500 h-2.5 rounded-full"
+                        style={{ width: `${item.percent}%` }}
+                      ></div>
+                    </div>
+                    <span className="text-gray-300 text-sm font-semibold">{item.percent}%</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Sidebar */}
+          <div className="space-y-6">
+            <div className="bg-white/10 backdrop-blur-lg rounded-xl p-6 border border-white/20">
+              <h3 className="text-white font-semibold mb-4">Consistency</h3>
+              <CircularProgress
+                percentage={85}
+                color="text-green-400"
+                bgColor="text-green-900/30"
+                label="Daily Tasks"
+              />
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-lg rounded-xl p-6 border border-white/20">
+              <h3 className="text-white font-semibold mb-4">Resume ATS Score</h3>
+              <CircularProgress
+                percentage={56}
+                color="text-yellow-400"
+                bgColor="text-yellow-900/30"
+                label="ATS Match"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Job Recommendations - 25% */}
+        <JobRecommendations />
+      </div>
+    </div>
+  );
+};
+
+export default Dashboard;
